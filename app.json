@@ -28,12 +28,23 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "shrinkResourcesInReleaseBuilds": true,
+            "enableMinifyInReleaseBuilds": true
+          }
+        }
+      ],
       "expo-dev-client"
     ],
     "extra": {
       "eas": {
-        "projectId": "fb9f37d0-b4ed-4919-9e0f-737095d14234"
+        "projectId": "8b611229-be99-427a-9ec0-9af7181abdf5"
       }
-    }
+    },
+    "owner": "yutolyuu"
   }
 }

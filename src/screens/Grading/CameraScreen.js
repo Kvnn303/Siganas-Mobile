@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, StatusBar, Alert, ActivityInd
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, useCameraDevice, useFrameOutput } from 'react-native-vision-camera';
 import { useTensorflowModel } from 'react-native-fast-tflite';
-import { useRunOnJS } from 'react-native-worklets-core';
+import { useRunOnJS } from 'react-native-worklets';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../theme/Theme';
 import { PrimaryButton, TextLinkButton } from '../../components/SharedComponents';
