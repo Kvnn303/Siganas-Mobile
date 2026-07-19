@@ -4,15 +4,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../theme/Theme';
 import { TopBar, Card, SectionHeader, OutlineButton } from '../../components/SharedComponents';
+import { useSession } from '../../store/SessionContext';
 
 export default function ProfileScreen({ navigation }) {
+  const { currentUser, logout } = useSession();
   const [pushNotif, setPushNotif] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
   
   const handleLogout = () => {
     Alert.alert("Keluar Akun", "Apakah Anda yakin ingin keluar?", [
       { text: "Batal", style: "cancel" },
-      { text: "Keluar", style: "destructive", onPress: () => navigation.replace("Login") },
+      { text: "Keluar", style: "destructive", onPress: () => { logout(); navigation.replace("Login"); } },
     ]);
   };
 
@@ -45,14 +47,14 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.headerProfileContainer}>
           <View style={styles.profileAvatarContainer}>
             <View style={styles.profileAvatar}>
-              <Text style={styles.profileAvatarText}>BP</Text>
+              <Text style={styles.profileAvatarText}>{(currentUser?.username || 'U').substring(0, 2).toUpperCase()}</Text>
             </View>
             <TouchableOpacity style={styles.editAvatarBtn} onPress={() => Alert.alert("Edit", "Fitur ubah foto akan segera tersedia")}>
               <Ionicons name="camera" size={14} color={COLORS.white} />
             </TouchableOpacity>
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>Pak Budi Prasetyo</Text>
+            <Text style={styles.profileName}>{currentUser?.username || 'Pengguna'}</Text>
             <Text style={styles.profileRole}>Petani - Koperasi Tani Subang Makmur</Text>
             <View style={styles.badgeContainer}>
               <Ionicons name="star" size={12} color={COLORS.primaryYellow} />

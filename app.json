@@ -21,7 +21,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ]
     },
     "web": {
@@ -32,19 +39,26 @@
         "expo-build-properties",
         {
           "android": {
-            "enableProguardInReleaseBuilds": true,
-            "shrinkResourcesInReleaseBuilds": true,
-            "enableMinifyInReleaseBuilds": true
+            "enableProguardInReleaseBuilds": false,
+            "shrinkResourcesInReleaseBuilds": false,
+            "enableMinifyInReleaseBuilds": false,
+            "useLegacyPackaging": true
           }
         }
       ],
-      "expo-dev-client"
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SiGanas membutuhkan izin kamera untuk memindai dan menilai mutu buah nanas."
+        }
+      ],
+      "expo-dev-client",
+      "expo-font"
     ],
     "extra": {
       "eas": {
-        "projectId": "8b611229-be99-427a-9ec0-9af7181abdf5"
+        "projectId": "05b787cd-e041-4470-855a-6e21358af24e"
       }
-    },
-    "owner": "yutolyuu"
+    }
   }
 }

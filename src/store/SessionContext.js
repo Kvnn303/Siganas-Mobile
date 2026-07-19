@@ -25,8 +25,9 @@ export const SessionProvider = ({ children }) => {
     setCurrentUser(null);
   };
 
-  const startSession = (collectorName, targetAmount) => {
+  const startSession = (collectorName, targetAmount, defaultCapacity = 20) => {
     const now = new Date();
+    const capacity = parseInt(defaultCapacity) || 20;
     setSession({
       isActive: true,
       collectorName: collectorName || (currentUser ? currentUser.username : "Petani"),
@@ -35,10 +36,10 @@ export const SessionProvider = ({ children }) => {
       sessionDate: now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
       scanCount: 0,
       boxes: [
-        { id: `BOX-A-001`, grade: 'A', items: [], isClosed: false },
-        { id: `BOX-B-001`, grade: 'B', items: [], isClosed: false },
-        { id: `BOX-C-001`, grade: 'C', items: [], isClosed: false },
-        { id: `BOX-D-001`, grade: 'D', items: [], isClosed: false },
+        { id: `BOX-A-001`, grade: 'A', items: [], capacity, isClosed: false },
+        { id: `BOX-B-001`, grade: 'B', items: [], capacity, isClosed: false },
+        { id: `BOX-C-001`, grade: 'C', items: [], capacity, isClosed: false },
+        { id: `BOX-D-001`, grade: 'D', items: [], capacity, isClosed: false },
       ],
       scannedItems: [],
     });

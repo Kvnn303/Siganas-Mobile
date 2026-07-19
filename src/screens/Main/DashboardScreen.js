@@ -25,7 +25,7 @@ export default function DashboardScreen({ navigation }) {
       <TopBar onMenuPress={() => Alert.alert("Menu", "Menu navigasi tambahan akan tersedia di sini.")} />
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
-        <Text style={styles.greetingText}>{getSapaan()}, Pak Budi 👋</Text>
+        <Text style={styles.greetingText}>{getSapaan()}, {currentUser?.username || 'Pengguna'} 👋</Text>
         <Text style={styles.greetingSub}>Berikut ringkasan aktivitas panen nanas Anda hari ini.</Text>
 
         {/* Tombol Utama - dibuat besar agar mudah ditekan petani */}

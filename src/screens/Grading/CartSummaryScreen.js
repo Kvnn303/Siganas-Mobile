@@ -1,14 +1,22 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, GRADE_INFO } from '../../theme/Theme';
+import { COLORS, GRADE_INFO, FARM_LOCATION } from '../../theme/Theme';
 import { TopBar, Card, LocationCard, GradeLegend, PrimaryButton, TextLinkButton, OutlineButton } from '../../components/SharedComponents';
 import { useSession } from '../../store/SessionContext';
+import { usePrinter } from '../../store/PrinterContext';
 import QRCode from 'react-native-qrcode-svg';
+import { printAllBoxLabels, printAllPineappleLabelsInBox } from '../../services/BluetoothPrintService';
+import PrinterSetupSheet from './PrinterSetupSheet';
 
 export default function CartSummaryScreen({ navigation, route }) {
   const { session, endSession, addNewBox } = useSession();
+  const { savedPrinter, isConnected, reconnectSaved } = usePrinter();
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [showPrinterSheet, setShowPrinterSheet] = useState(false);
+  // ID box yang sedang mencetak label nanas (null = tidak ada)
+  const [printingPineappleBoxId, setPrintingPineappleBoxId] = useState(null);
   
   const scannedItems = session?.scannedItems || [];
   
@@ -19,10 +27,48 @@ export default function CartSummaryScreen({ navigation, route }) {
 
   const totalBuah = scannedItems.length;
   const totalBerat = scannedItems.reduce((sum, item) => sum + (parseFloat(item.weight) || 0), 0);
-  const totalNilai = scannedItems.reduce((sum, item) => sum + ((parseFloat(item.weight) || 0) * GRADE_INFO[item.grade].price), 0);
+  const totalNilai = scannedItems.reduce((sum, item) => sum + ((parseFloat(item.weight) || 0) * (GRADE_INFO[item?.grade]?.price ?? 0)), 0);
 
-  const handlePrint = () => {
-    Alert.alert("Cetak Label", "Semua label QR akan dicetak.");
+  const handlePrint = async () => {
+    if (isPrinting) return;
+    if (totalBuah === 0) return;
+
+    // Jika belum ada printer tersimpan, tampilkan sheet pilih printer
+    if (!savedPrinter) {
+      setShowPrinterSheet(true);
+      return;
+    }
+
+    setIsPrinting(true);
+    try {
+      // Coba reconnect jika terputus
+      if (!isConnected) {
+        const ok = await reconnectSaved();
+        if (!ok) {
+          Alert.alert(
+            'Printer Terputus',
+            `Tidak bisa konek ke ${savedPrinter.name}. Cek apakah printer menyala.`,
+            [
+              { text: 'Ganti Printer', onPress: () => setShowPrinterSheet(true) },
+              { text: 'Batal', style: 'cancel' },
+            ]
+          );
+          return;
+        }
+      }
+      await printAllBoxLabels(session.boxes, session, GRADE_INFO, FARM_LOCATION);
+      Alert.alert('✅ Berhasil', `${session.boxes.filter(b => b.items.length > 0).length} label QR berhasil dicetak!`);
+    } catch (err) {
+      Alert.alert('Gagal Mencetak', err.message || 'Terjadi kesalahan. Pastikan printer menyala dan dalam jangkauan.');
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
+  // Dipanggil setelah pairing berhasil dari sheet → langsung print
+  const handlePrinterConnected = async () => {
+    setShowPrinterSheet(false);
+    await handlePrint();
   };
 
   const handleSelesai = () => {
@@ -38,6 +84,45 @@ export default function CartSummaryScreen({ navigation, route }) {
   const handleAddBox = (grade) => {
     addNewBox(grade);
     Alert.alert("Sukses", `Box baru untuk Grade ${grade} berhasil ditambahkan.`);
+  };
+
+  /**
+   * Cetak label QR per nanas untuk semua item dalam satu box ke Thermal Printer.
+   */
+  const handlePrintPineapples = async (box) => {
+    if (printingPineappleBoxId) return;
+    if (!box.items || box.items.length === 0) {
+      Alert.alert('Box Kosong', `Box ${box.id} belum berisi nanas.`);
+      return;
+    }
+
+    if (!savedPrinter) {
+      setShowPrinterSheet(true);
+      return;
+    }
+
+    setPrintingPineappleBoxId(box.id);
+    try {
+      // Pastikan printer masih tersambung
+      if (!isConnected) {
+        const ok = await reconnectSaved();
+        if (!ok) {
+          Alert.alert(
+            'Printer Terputus',
+            `Tidak bisa terhubung ke ${savedPrinter.name}.`,
+            [{ text: 'Ganti Printer', onPress: () => setShowPrinterSheet(true) }, { text: 'Batal', style: 'cancel' }]
+          );
+          return;
+        }
+      }
+      
+      await printAllPineappleLabelsInBox(box, session, GRADE_INFO, FARM_LOCATION);
+      Alert.alert('✅ Selesai', `${box.items.length} label berhasil dikirim ke printer.`);
+    } catch (err) {
+      Alert.alert('Gagal Mencetak Label Nanas', err.message || 'Terjadi kesalahan saat mencetak.');
+    } finally {
+      setPrintingPineappleBoxId(null);
+    }
   };
 
   if (!session?.isActive) {
@@ -64,7 +149,7 @@ export default function CartSummaryScreen({ navigation, route }) {
           <Text style={styles.cardTitleSmall}>Distribusi Grade</Text>
           {batch.map((b) => {
             const pct = totalBuah === 0 ? 0 : Math.round((b.count / totalBuah) * 100);
-            const info = GRADE_INFO[b.grade];
+            const info = GRADE_INFO[b.grade] ?? GRADE_INFO["A"];
             return (
               <View key={b.grade} style={styles.gradeBarRow}>
                 <View style={styles.gradeBarLabelRow}>
@@ -119,7 +204,16 @@ export default function CartSummaryScreen({ navigation, route }) {
           const info = GRADE_INFO[box.grade];
           const isFull = box.isClosed;
           const boxWeight = box.items.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0);
-          const qrData = JSON.stringify({ id: box.id, grade: box.grade, items: box.items.length });
+          // QR Box diperluas — sertakan daftar ID nanas agar sinkron dengan QR per nanas
+          const qrData = JSON.stringify({
+            id:    box.id,
+            grade: box.grade,
+            items: box.items.length,
+            berat: boxWeight.toFixed(1),
+            // daftar ID nanas untuk referensi silang saat scan di tujuan
+            namasIds: box.items.map(i => i.id),
+          });
+          const isPrintingThisBox = printingPineappleBoxId === box.id;
 
           return (
             <View key={box.id} style={[styles.boxCard, isFull && { borderColor: 'red', borderWidth: 1.5 }]}>
@@ -152,17 +246,63 @@ export default function CartSummaryScreen({ navigation, route }) {
                   </Text>
                 </View>
               </View>
+
+              {/* Tombol Cetak Label Nanas — muncul hanya jika ada nanas */}
+              {box.items.length > 0 && (
+                <TouchableOpacity
+                  style={[
+                    styles.printPineappleBtn,
+                    { borderColor: info.color, backgroundColor: info.color + '12' },
+                    isPrintingThisBox && { opacity: 0.6 },
+                  ]}
+                  onPress={() => handlePrintPineapples(box)}
+                  disabled={!!printingPineappleBoxId}
+                  activeOpacity={0.75}
+                >
+                  <Ionicons
+                    name={isPrintingThisBox ? 'hourglass-outline' : 'pricetag-outline'}
+                    size={15}
+                    color={info.color}
+                  />
+                  <Text style={[styles.printPineappleBtnText, { color: info.color }]}>
+                    {isPrintingThisBox
+                      ? `Mencetak ${box.items.length} label nanas...`
+                      : `🍍 Cetak Label Nanas (${box.items.length})`
+                    }
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           );
         })}
 
         <View style={styles.bottomActions}>
+          {/* Info printer aktif */}
+          {savedPrinter && (
+            <TouchableOpacity
+              style={styles.printerInfoBar}
+              onPress={() => setShowPrinterSheet(true)}
+            >
+              <Ionicons name="print" size={16} color={COLORS.primaryGreen} />
+              <Text style={styles.printerInfoText} numberOfLines={1}>
+                {savedPrinter.name}
+              </Text>
+              <Text style={styles.printerChangeText}>Ganti</Text>
+            </TouchableOpacity>
+          )}
+
           <PrimaryButton 
-            title={`CETAK SEMUA LABEL QR (${session.boxes.filter(b => b.items.length > 0).length})`} 
-            icon="print-outline" 
+            title={isPrinting
+              ? 'MENCETAK...'
+              : savedPrinter
+                ? `CETAK LANGSUNG (${session.boxes.filter(b => b.items.length > 0).length} BOX)`
+                : `CETAK SEMUA LABEL QR (${session.boxes.filter(b => b.items.length > 0).length})`
+            }
+            icon={isPrinting ? undefined : 'print-outline'}
             style={{ marginBottom: 12, marginTop: 10 }} 
             onPress={handlePrint} 
-            disabled={totalBuah === 0}
+            disabled={totalBuah === 0 || isPrinting}
+            loading={isPrinting}
           />
           
           <View style={styles.actionButtonsRow}>
@@ -182,6 +322,13 @@ export default function CartSummaryScreen({ navigation, route }) {
           </View>
         </View>
       </ScrollView>
+      
+      {/* Printer Setup Bottom Sheet */}
+      <PrinterSetupSheet
+        visible={showPrinterSheet}
+        onClose={() => setShowPrinterSheet(false)}
+        onConnected={handlePrinterConnected}
+      />
     </SafeAreaView>
   );
 }
@@ -219,5 +366,44 @@ const styles = StyleSheet.create({
   qrTitle: { fontSize: 13, fontWeight: 'bold', color: COLORS.textDark, marginBottom: 4 },
   qrDescription: { fontSize: 11, color: COLORS.textGray, lineHeight: 16 },
   bottomActions: { marginTop: 10 },
-  actionButtonsRow: { flexDirection: 'row', justifyContent: 'space-between' }
+  actionButtonsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  printerInfoBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E6F4EE',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+    gap: 8,
+  },
+  printerInfoText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primaryGreen,
+  },
+  printerChangeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textGray,
+  },
+  // Tombol cetak label nanas per box
+  printPineappleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  printPineappleBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    flex: 1,
+  },
 });

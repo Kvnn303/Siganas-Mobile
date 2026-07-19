@@ -13,27 +13,30 @@ import ForgotPasswordScreen from './src/screens/Auth/ForgotPasswordScreen';
 import OTPScreen from './src/screens/Auth/OTPScreen';
 import ResetPasswordScreen from './src/screens/Auth/ResetPasswordScreen';
 import { SessionProvider } from './src/store/SessionContext';
+import { PrinterProvider } from './src/store/PrinterContext';
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
   return (
-    <SessionProvider>
-      <NavigationContainer>
-        <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
-          <Stack.Screen name="Splash" component={SplashScreen} />
-          <Stack.Screen name="Login" component={LoginScreen} />
-          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-          <Stack.Screen name="OTP" component={OTPScreen} />
-          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-          <Stack.Screen name="MainTabs" component={TabNavigator} />
-          <Stack.Screen name="StartSession" component={StartSessionScreen} />
-          <Stack.Screen name="Scanner" component={CameraScreen} />
-          <Stack.Screen name="Result" component={ResultScreen} />
-          <Stack.Screen name="CartSummary" component={CartSummaryScreen} />
-          <Stack.Screen name="GradingSummary" component={GradingSummaryScreen} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </SessionProvider>
+    <PrinterProvider>
+      <SessionProvider>
+        <NavigationContainer>
+          <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
+            <Stack.Screen name="Splash" component={SplashScreen} />
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+            <Stack.Screen name="OTP" component={OTPScreen} />
+            <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+            <Stack.Screen name="MainTabs" component={TabNavigator} />
+            <Stack.Screen name="StartSession" component={StartSessionScreen} />
+            <Stack.Screen name="Scanner" component={CameraScreen} />
+            <Stack.Screen name="Result" component={ResultScreen} />
+            <Stack.Screen name="CartSummary" component={CartSummaryScreen} />
+            <Stack.Screen name="GradingSummary" component={GradingSummaryScreen} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SessionProvider>
+    </PrinterProvider>
   );
 }

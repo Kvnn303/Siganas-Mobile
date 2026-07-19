@@ -1,12 +1,18 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, SafeAreaView, TouchableOpacity, StatusBar } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, SafeAreaView, TouchableOpacity, StatusBar, Alert } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, GRADE_INFO, FARM_LOCATION } from '../../theme/Theme';
 import { useSession } from '../../store/SessionContext';
+import { usePrinter } from '../../store/PrinterContext';
 import QRCode from 'react-native-qrcode-svg';
+import { printAllBoxLabels } from '../../services/BluetoothPrintService';
+import PrinterSetupSheet from './PrinterSetupSheet';
 
 export default function GradingSummaryScreen({ navigation }) {
   const { session, endSession } = useSession();
+  const { savedPrinter, isConnected, reconnectSaved } = usePrinter();
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [showPrinterSheet, setShowPrinterSheet] = useState(false);
 
   const scannedItems = session?.scannedItems || [];
   const totalBuah = session.scannedItems?.length || 0;
@@ -17,6 +23,44 @@ export default function GradingSummaryScreen({ navigation }) {
   const handleFinish = () => {
     endSession();
     navigation.navigate('MainTabs');
+  };
+
+  const handlePrint = async () => {
+    if (isPrinting) return;
+
+    if (!savedPrinter) {
+      setShowPrinterSheet(true);
+      return;
+    }
+
+    setIsPrinting(true);
+    try {
+      if (!isConnected) {
+        const ok = await reconnectSaved();
+        if (!ok) {
+          Alert.alert(
+            'Printer Terputus',
+            `Tidak bisa konek ke ${savedPrinter.name}.`,
+            [
+              { text: 'Ganti Printer', onPress: () => setShowPrinterSheet(true) },
+              { text: 'Batal', style: 'cancel' },
+            ]
+          );
+          return;
+        }
+      }
+      await printAllBoxLabels(session.boxes, session, GRADE_INFO, FARM_LOCATION);
+      Alert.alert('✅ Berhasil', `${boxes.length} label QR berhasil dicetak ke ${savedPrinter.name}!`);
+    } catch (err) {
+      Alert.alert('Gagal Mencetak', err.message || 'Pastikan printer menyala dan dalam jangkauan.');
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
+  const handlePrinterConnected = async () => {
+    setShowPrinterSheet(false);
+    await handlePrint();
   };
 
   return (
@@ -64,9 +108,9 @@ export default function GradingSummaryScreen({ navigation }) {
         <Text style={styles.sectionTitle}>LABEL QR PER BOX</Text>
 
         {boxes.map(box => {
-          const info = GRADE_INFO[box.grade];
+          const info = GRADE_INFO[box.grade] ?? GRADE_INFO["A"];
           const boxWeight = box.items.reduce((sum, item) => sum + (parseFloat(item.weight) || 0), 0);
-          const boxNilai = box.items.reduce((s, i) => s + ((i.weight || 1.4) * info.price), 0);
+          const boxNilai = box.items.reduce((s, i) => s + ((i.weight || 1.4) * (info?.price ?? 3500)), 0);
           const qrData = JSON.stringify({ id: box.id, grade: box.grade, items: box.items.length, weight: boxWeight.toFixed(1) });
 
           return (
@@ -127,18 +171,50 @@ export default function GradingSummaryScreen({ navigation }) {
 
       {/* Bottom Action Buttons */}
       <View style={styles.bottomActions}>
-        <TouchableOpacity style={styles.printButton}>
+        {/* Info printer aktif */}
+        {savedPrinter && (
+          <TouchableOpacity
+            style={styles.printerInfoBar}
+            onPress={() => setShowPrinterSheet(true)}
+          >
+            <Ionicons name="print" size={16} color="#125b42" />
+            <Text style={styles.printerInfoText} numberOfLines={1}>
+              {savedPrinter.name}
+            </Text>
+            <Text style={styles.printerChangeText}>Ganti</Text>
+          </TouchableOpacity>
+        )}
+
+        <TouchableOpacity
+          style={[styles.printButton, isPrinting && { opacity: 0.7 }]}
+          onPress={handlePrint}
+          disabled={isPrinting}
+        >
           <Ionicons name="print-outline" size={20} color="#125b42" />
-          <Text style={styles.printButtonText}>Cetak Semua Label QR ({boxes.length})</Text>
+          <Text style={styles.printButtonText}>
+            {isPrinting
+              ? 'Mencetak...'
+              : savedPrinter
+                ? `Cetak Langsung (${boxes.length} Box)`
+                : `Cetak Semua Label QR (${boxes.length})`
+            }
+          </Text>
         </TouchableOpacity>
-        
+
         <View style={styles.actionButtonsRow}>
           <TouchableOpacity style={styles.finishButton} onPress={handleFinish}>
-            <Text style={styles.finishButtonText}>Tutup & Simpan Riwayat Sesi</Text>
+            <Text style={styles.finishButtonText}>Tutup &amp; Simpan Riwayat Sesi</Text>
             <Ionicons name="checkmark-circle" size={18} color="#fff" style={{ marginLeft: 6 }} />
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Printer Setup Bottom Sheet */}
+      <PrinterSetupSheet
+        visible={showPrinterSheet}
+        onClose={() => setShowPrinterSheet(false)}
+        onConnected={handlePrinterConnected}
+      />
     </SafeAreaView>
   );
 }
@@ -184,5 +260,28 @@ const styles = StyleSheet.create({
   printButtonText: { color: '#125b42', fontWeight: 'bold', fontSize: 15, marginLeft: 8 },
   actionButtonsRow: { flexDirection: 'row', justifyContent: 'space-between' },
   finishButton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#125b42', paddingVertical: 14, borderRadius: 12, marginLeft: 6 },
-  finishButtonText: { color: '#fff', fontWeight: 'bold', fontSize: 15 }
+  finishButtonText: { color: '#fff', fontWeight: 'bold', fontSize: 15 },
+  printerInfoBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#125b42',
+    gap: 8,
+  },
+  printerInfoText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#125b42',
+  },
+  printerChangeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#7F8C8D',
+  },
 });
