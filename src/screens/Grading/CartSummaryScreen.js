@@ -17,9 +17,9 @@ export default function CartSummaryScreen({ navigation, route }) {
   const [showPrinterSheet, setShowPrinterSheet] = useState(false);
   // ID box yang sedang mencetak label nanas (null = tidak ada)
   const [printingPineappleBoxId, setPrintingPineappleBoxId] = useState(null);
-  
+
   const scannedItems = session?.scannedItems || [];
-  
+
   const batch = ["A", "B", "C", "D"].map(grade => ({
     grade,
     count: scannedItems.filter(i => i.grade === grade).length
@@ -74,10 +74,12 @@ export default function CartSummaryScreen({ navigation, route }) {
   const handleSelesai = () => {
     Alert.alert("Akhiri Sesi Grading?", "Apakah Anda yakin ingin menyelesaikan sesi ini? Data akan disimpan dan ringkasan akhir akan ditampilkan.", [
       { text: "Batal", style: "cancel" },
-      { text: "Selesai", onPress: () => {
+      {
+        text: "Selesai", onPress: () => {
           endSession();
           navigation.navigate("GradingSummary"); // Asumsi ada screen ini yang sudah di-register
-      }}
+        }
+      }
     ]);
   };
 
@@ -115,7 +117,7 @@ export default function CartSummaryScreen({ navigation, route }) {
           return;
         }
       }
-      
+
       await printAllPineappleLabelsInBox(box, session, GRADE_INFO, FARM_LOCATION);
       Alert.alert('✅ Selesai', `${box.items.length} label berhasil dikirim ke printer.`);
     } catch (err) {
@@ -188,15 +190,15 @@ export default function CartSummaryScreen({ navigation, route }) {
         <LocationCard />
 
         <View style={styles.capacityManager}>
-           <Text style={styles.cardTitleSmall}>Tambah Box Baru</Text>
-           <Text style={{fontSize: 11, color: COLORS.textGray, marginBottom: 10}}>Bila box fisik di lapangan sudah terisi penuh, tambahkan box baru.</Text>
-           <View style={{flexDirection: 'row', flexWrap: 'wrap'}}>
-              {['A', 'B', 'C', 'D'].map(grade => (
-                 <TouchableOpacity key={grade} style={styles.addBoxBtn} onPress={() => handleAddBox(grade)}>
-                    <Text style={styles.addBoxBtnText}>+ Box {grade}</Text>
-                 </TouchableOpacity>
-              ))}
-           </View>
+          <Text style={styles.cardTitleSmall}>Tambah Box Baru</Text>
+          <Text style={{ fontSize: 11, color: COLORS.textGray, marginBottom: 10 }}>Bila box fisik di lapangan sudah terisi penuh, tambahkan box baru.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {['A', 'B', 'C', 'D'].map(grade => (
+              <TouchableOpacity key={grade} style={styles.addBoxBtn} onPress={() => handleAddBox(grade)}>
+                <Text style={styles.addBoxBtnText}>+ Box {grade}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
         <Text style={[styles.cardTitleSmall, { marginTop: 10, marginLeft: 4 }]}>Status Box & Label QR</Text>
@@ -206,7 +208,7 @@ export default function CartSummaryScreen({ navigation, route }) {
           const boxWeight = box.items.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0);
           // QR Box diperluas — sertakan daftar ID nanas agar sinkron dengan QR per nanas
           const qrData = JSON.stringify({
-            id:    box.id,
+            id: box.id,
             grade: box.grade,
             items: box.items.length,
             berat: boxWeight.toFixed(1),
@@ -225,8 +227,8 @@ export default function CartSummaryScreen({ navigation, route }) {
                   <Text style={styles.boxTitle}>{box.id}</Text>
                   <Text style={[styles.boxSubtitle, { color: info.color }]}>{info.tujuan}</Text>
                 </View>
-                <View style={[styles.capacityBadge, isFull ? {backgroundColor: COLORS.error || '#E53935'} : {backgroundColor: COLORS.primaryGreen}]}>
-                   <Text style={styles.capacityText}>{isFull ? `Penuh (${box.items.length})` : `${box.items.length} Buah`}</Text>
+                <View style={[styles.capacityBadge, isFull ? { backgroundColor: COLORS.error || '#E53935' } : { backgroundColor: COLORS.primaryGreen }]}>
+                  <Text style={styles.capacityText}>{isFull ? `Penuh (${box.items.length})` : `${box.items.length} Buah`}</Text>
                 </View>
               </View>
 
@@ -239,7 +241,7 @@ export default function CartSummaryScreen({ navigation, route }) {
                   )}
                 </View>
                 <View style={styles.qrTextContainer}>
-                  {isFull && <Text style={{color: 'red', fontSize: 11, fontWeight: 'bold', marginBottom: 2}}>BOX PENUH!</Text>}
+                  {isFull && <Text style={{ color: 'red', fontSize: 11, fontWeight: 'bold', marginBottom: 2 }}>BOX PENUH!</Text>}
                   <Text style={styles.qrTitle}>QR Label {box.id}</Text>
                   <Text style={styles.qrDescription}>
                     Berisi kode box, Grade {box.grade}, {box.items.length} buah ({boxWeight.toFixed(1)} kg).
@@ -267,7 +269,7 @@ export default function CartSummaryScreen({ navigation, route }) {
                   <Text style={[styles.printPineappleBtnText, { color: info.color }]}>
                     {isPrintingThisBox
                       ? `Mencetak ${box.items.length} label nanas...`
-                      : `🍍 Cetak Label Nanas (${box.items.length})`
+                      : `Cetak Label Nanas (${box.items.length})`
                     }
                   </Text>
                 </TouchableOpacity>
@@ -291,7 +293,7 @@ export default function CartSummaryScreen({ navigation, route }) {
             </TouchableOpacity>
           )}
 
-          <PrimaryButton 
+          <PrimaryButton
             title={isPrinting
               ? 'MENCETAK...'
               : savedPrinter
@@ -299,30 +301,30 @@ export default function CartSummaryScreen({ navigation, route }) {
                 : `CETAK SEMUA LABEL QR (${session.boxes.filter(b => b.items.length > 0).length})`
             }
             icon={isPrinting ? undefined : 'print-outline'}
-            style={{ marginBottom: 12, marginTop: 10 }} 
-            onPress={handlePrint} 
+            style={{ marginBottom: 12, marginTop: 10 }}
+            onPress={handlePrint}
             disabled={totalBuah === 0 || isPrinting}
             loading={isPrinting}
           />
-          
+
           <View style={styles.actionButtonsRow}>
-            <OutlineButton 
-              title="Pindai Lagi" 
-              icon="scan-outline" 
-              style={{ flex: 1, marginRight: 6 }} 
-              onPress={() => navigation.navigate("Scanner")} 
+            <OutlineButton
+              title="Pindai Lagi"
+              icon="scan-outline"
+              style={{ flex: 1, marginRight: 6 }}
+              onPress={() => navigation.navigate("Scanner")}
             />
-            
-            <PrimaryButton 
-              title="Selesai Sesi" 
-              icon="checkmark-circle-outline" 
-              style={{ flex: 1, marginLeft: 6 }} 
-              onPress={handleSelesai} 
+
+            <PrimaryButton
+              title="Selesai Sesi"
+              icon="checkmark-circle-outline"
+              style={{ flex: 1, marginLeft: 6 }}
+              onPress={handleSelesai}
             />
           </View>
         </View>
       </ScrollView>
-      
+
       {/* Printer Setup Bottom Sheet */}
       <PrinterSetupSheet
         visible={showPrinterSheet}

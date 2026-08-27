@@ -1,7 +1,7 @@
 import * as Print from 'expo-print';
 
 /**
- * Menghasilkan HTML untuk satu label box cetak.
+ * Menghasilkan HTML untuk satu label box cetak — BILINGUAL (ID/EN).
  */
 function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
   const info = gradeInfo[box.grade] ?? gradeInfo['A'];
@@ -11,10 +11,11 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
   const qrData = JSON.stringify({
     id: box.id,
     grade: box.grade,
+    quality: (info.labelEn || info.label).replace('Grade ' + box.grade + ' - ', ''),
     items: box.items.length,
     weight: boxWeight.toFixed(1),
-    kebun: farmLocation.kebun,
-    tujuan: info.tujuan,
+    farm: farmLocation.kebunEn || farmLocation.kebun,
+    destination: info.tujuanEn || info.tujuan,
   });
 
   // QR Code via Google Chart API (tidak butuh render native)
@@ -36,25 +37,32 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
           <div>
             <div class="brand-name">SiGanas</div>
             <div class="brand-sub">Sistem Grading Nanas Subang</div>
+            <div class="brand-sub-en">Pineapple Grading System — Subang, West Java</div>
           </div>
         </div>
         <div class="header-right">
           <div class="session-date">${sessionDate}</div>
-          <div class="collector-name">Pengepul: ${collectorName}</div>
+          <div class="collector-name">Pengepul / Collector: ${collectorName}</div>
         </div>
       </div>
 
       <!-- Grade Badge -->
       <div class="grade-banner" style="background-color: ${gradeColor};">
-        <span class="grade-letter">GRADE ${box.grade}</span>
-        <span class="grade-label">${info.label}</span>
+        <div class="grade-left">
+          <span class="grade-letter">GRADE ${box.grade}</span>
+          <span class="grade-label">${info.label}</span>
+        </div>
+        <span class="grade-label-en">${info.labelEn || info.label}</span>
       </div>
 
       <!-- Box ID -->
       <div class="box-id-row">
         <div class="box-id">${box.id}</div>
-        <div class="destination-badge" style="color: ${gradeColor}; border-color: ${gradeColor};">
-          ${info.tujuan}
+        <div class="destination-group">
+          <div class="destination-badge" style="color: ${gradeColor}; border-color: ${gradeColor};">
+            ${info.tujuan}
+          </div>
+          <div class="destination-en" style="color: ${gradeColor};">${info.tujuanEn || info.tujuan}</div>
         </div>
       </div>
 
@@ -63,7 +71,7 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
         <!-- QR Code -->
         <div class="qr-section" style="border-color: ${gradeColor};">
           <img src="${qrUrl}" alt="QR ${box.id}" class="qr-image" />
-          <div class="qr-label">SCAN QR INI</div>
+          <div class="qr-label">SCAN QR</div>
         </div>
 
         <!-- Detail Stats -->
@@ -72,7 +80,7 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
             <div class="stat-icon">📦</div>
             <div>
               <div class="stat-value">${box.items.length}</div>
-              <div class="stat-label">Jumlah Buah</div>
+              <div class="stat-label">Jumlah Buah / Quantity</div>
             </div>
           </div>
           <div class="stat-divider"></div>
@@ -80,7 +88,7 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
             <div class="stat-icon">⚖️</div>
             <div>
               <div class="stat-value">${boxWeight.toFixed(1)} kg</div>
-              <div class="stat-label">Est. Berat</div>
+              <div class="stat-label">Est. Berat / Est. Weight</div>
             </div>
           </div>
           <div class="stat-divider"></div>
@@ -88,7 +96,7 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
             <div class="stat-icon">💰</div>
             <div>
               <div class="stat-value">Rp ${Math.round(boxNilai).toLocaleString('id-ID')}</div>
-              <div class="stat-label">Est. Nilai</div>
+              <div class="stat-label">Est. Nilai / Est. Value</div>
             </div>
           </div>
           <div class="stat-divider"></div>
@@ -96,6 +104,7 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
             <div class="stat-icon">📍</div>
             <div>
               <div class="stat-value-sm">${farmLocation.kebun}</div>
+              <div class="stat-label-en">${farmLocation.kebunEn || farmLocation.kebun}</div>
               <div class="stat-label">${farmLocation.kecamatan}, ${farmLocation.kabupaten}</div>
             </div>
           </div>
@@ -106,7 +115,8 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
       <div class="qr-info-box" style="background-color: ${gradeColorLight}; border-color: ${gradeColor};">
         <span class="qr-info-icon">ℹ️</span>
         <span class="qr-info-text">
-          QR berisi: ID Box, Grade, Jumlah Buah, Berat, Tujuan &amp; Lokasi Kebun.
+          QR berisi: ID Box, Grade, Jumlah Buah, Berat, Tujuan &amp; Lokasi Kebun.<br/>
+          <em>QR contains: Box ID, Grade, Quantity, Weight, Destination &amp; Farm Location.</em><br/>
           Dipindai oleh <strong>${info.tujuan.toLowerCase()}</strong> saat penerimaan.
         </span>
       </div>
@@ -115,10 +125,12 @@ function generateBoxLabelHtml(box, gradeInfo, farmLocation, session) {
       <div class="footer">
         <div class="footer-left">
           <div class="koperasi">${farmLocation.kelompokTani}</div>
+          <div class="koperasi-en">${farmLocation.kelompokTaniEn || ''}</div>
           <div class="koordinat">📌 ${farmLocation.koordinat} | ${farmLocation.ketinggian}</div>
         </div>
         <div class="footer-right">
-          <div class="harga-acuan">Harga Acuan: Rp ${(info.price).toLocaleString('id-ID')}/kg</div>
+          <div class="harga-acuan">Harga Acuan / Ref. Price</div>
+          <div class="harga-value">Rp ${(info.price).toLocaleString('id-ID')}/kg</div>
         </div>
       </div>
     </div>
@@ -186,6 +198,7 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
         .brand-icon { font-size: 28px; }
         .brand-name { font-size: 22px; font-weight: 900; color: #0A5C36; }
         .brand-sub { font-size: 10px; color: #718096; margin-top: 2px; }
+        .brand-sub-en { font-size: 9px; color: #a0aec0; font-style: italic; margin-top: 1px; }
         .header-right { text-align: right; }
         .session-date { font-size: 12px; font-weight: bold; color: #2D3748; }
         .collector-name { font-size: 11px; color: #718096; margin-top: 3px; }
@@ -200,6 +213,10 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
           margin-bottom: 12px;
           color: white;
         }
+        .grade-left {
+          display: flex;
+          flex-direction: column;
+        }
         .grade-letter {
           font-size: 26px;
           font-weight: 900;
@@ -209,6 +226,15 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
           font-size: 13px;
           font-weight: 600;
           opacity: 0.9;
+          margin-top: 2px;
+        }
+        .grade-label-en {
+          font-size: 11px;
+          font-weight: 600;
+          opacity: 0.7;
+          font-style: italic;
+          text-align: right;
+          align-self: center;
         }
 
         /* Box ID Row */
@@ -224,6 +250,7 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
           color: #2D3748;
           letter-spacing: 0.5px;
         }
+        .destination-group { text-align: right; }
         .destination-badge {
           font-size: 10px;
           font-weight: 800;
@@ -231,6 +258,14 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
           border-radius: 20px;
           padding: 4px 12px;
           letter-spacing: 0.3px;
+          display: inline-block;
+        }
+        .destination-en {
+          font-size: 9px;
+          font-weight: 600;
+          font-style: italic;
+          margin-top: 3px;
+          opacity: 0.8;
         }
 
         /* Content Row (QR + Stats) */
@@ -300,6 +335,12 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
           font-weight: 600;
           margin-top: 1px;
         }
+        .stat-label-en {
+          font-size: 9px;
+          color: #a0aec0;
+          font-style: italic;
+          margin-top: 1px;
+        }
 
         /* QR Info Box */
         .qr-info-box {
@@ -315,7 +356,11 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
         .qr-info-text {
           font-size: 10px;
           color: #4A5568;
-          line-height: 1.5;
+          line-height: 1.6;
+        }
+        .qr-info-text em {
+          color: #718096;
+          font-size: 9px;
         }
 
         /* Footer */
@@ -331,16 +376,29 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
           font-weight: 800;
           color: #0A5C36;
         }
+        .koperasi-en {
+          font-size: 9px;
+          color: #718096;
+          font-style: italic;
+          margin-top: 1px;
+        }
         .koordinat {
           font-size: 9px;
           color: #718096;
           margin-top: 3px;
         }
         .harga-acuan {
-          font-size: 11px;
-          font-weight: 700;
+          font-size: 9px;
+          font-weight: 600;
+          color: #718096;
+          text-align: right;
+        }
+        .harga-value {
+          font-size: 13px;
+          font-weight: 800;
           color: #2D3748;
           text-align: right;
+          margin-top: 2px;
         }
 
         @media print {
@@ -359,11 +417,11 @@ export async function printLabels(boxes, session, farmLocation, gradeInfo) {
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
-// LABEL PER NANAS (format stiker mini / A7)
+// LABEL PER NANAS (format stiker mini / A7) — BILINGUAL
 // ───────────────────────────────────────────────────────────────────────────────
 
 /**
- * Menghasilkan HTML label mini untuk SATU BUAH NANAS.
+ * Menghasilkan HTML label mini untuk SATU BUAH NANAS — BILINGUAL (ID/EN).
  * Format: stiker A7 (74x105mm), cocok untuk printer label 80mm.
  * QR berisi data sinkron dengan box (termasuk boxId sebagai referensi).
  */
@@ -378,14 +436,14 @@ function generatePineappleLabelHtml(item, box, gradeInfo, farmLocation, session)
   // Gunakan qrData yang ter-embed di item (sinkron dengan saat scan)
   // Fallback: regenerate dengan format yang sama
   const qrPayload = item.qrData ?? JSON.stringify({
-    id:        item.id,
-    grade:     item.grade,
-    weight:    item.weight,
-    boxId:     box.id,
-    kebun:     farmLocation.kebun,
-    tujuan:    info.tujuan,
-    collector: collectorName,
-    ts:        Date.now(),
+    id:          item.id,
+    grade:       item.grade,
+    weight:      item.weight,
+    boxId:       box.id,
+    farm:        farmLocation.kebunEn || farmLocation.kebun,
+    destination: info.tujuanEn || info.tujuan,
+    collector:   collectorName,
+    ts:          Date.now(),
   });
 
   const qrUrl = `https://chart.googleapis.com/chart?cht=qr&chs=160x160&chl=${encodeURIComponent(qrPayload)}&chco=${gradeColor.replace('#', '')}&chld=M|2`;
@@ -395,14 +453,20 @@ function generatePineappleLabelHtml(item, box, gradeInfo, farmLocation, session)
     <div class="pineapple-label">
       <!-- Top strip: grade color -->
       <div class="pn-grade-strip" style="background: ${gradeColor};">
-        <span class="pn-grade-letter">GRADE ${item.grade}</span>
-        <span class="pn-grade-label">${info.label.replace(`Grade ${item.grade} - `, '')}</span>
+        <div class="pn-grade-left">
+          <span class="pn-grade-letter">GRADE ${item.grade}</span>
+          <span class="pn-grade-label">${info.label.replace(`Grade ${item.grade} - `, '')}</span>
+        </div>
+        <span class="pn-grade-label-en">${(info.labelEn || info.label).replace(`Grade ${item.grade} - `, '')}</span>
       </div>
 
       <!-- ID Nanas -->
       <div class="pn-id-row">
-        <span class="pn-emoji">🍍</span>
-        <span class="pn-id">${item.id}</span>
+        <div class="pn-id-left">
+          <span class="pn-emoji">🍍</span>
+          <span class="pn-id">${item.id}</span>
+        </div>
+        <span class="pn-tujuan-mini" style="color: ${gradeColor}; border-color: ${gradeColor};">${info.tujuanEn || info.tujuan}</span>
       </div>
 
       <!-- QR + Detail -->
@@ -418,7 +482,7 @@ function generatePineappleLabelHtml(item, box, gradeInfo, farmLocation, session)
             <span class="pn-detail-icon">⚖️</span>
             <div>
               <div class="pn-detail-val">${parseFloat(item.weight || 0).toFixed(2)} kg</div>
-              <div class="pn-detail-lbl">Est. Berat</div>
+              <div class="pn-detail-lbl">Est. Berat / Weight</div>
             </div>
           </div>
           <div class="pn-divider"></div>
@@ -426,7 +490,7 @@ function generatePineappleLabelHtml(item, box, gradeInfo, farmLocation, session)
             <span class="pn-detail-icon">📦</span>
             <div>
               <div class="pn-detail-val pn-detail-val-sm">${box.id}</div>
-              <div class="pn-detail-lbl">Masuk Box</div>
+              <div class="pn-detail-lbl">Masuk Box / Box ID</div>
             </div>
           </div>
           <div class="pn-divider"></div>
@@ -440,15 +504,18 @@ function generatePineappleLabelHtml(item, box, gradeInfo, farmLocation, session)
         </div>
       </div>
 
-      <!-- Destination badge -->
-      <div class="pn-dest" style="background: ${gradeColorLight}; border-color: ${gradeColor}; color: ${gradeColor};">
-        ${info.tujuan}
+      <!-- Destination badge bilingual -->
+      <div class="pn-dest-group">
+        <div class="pn-dest" style="background: ${gradeColorLight}; border-color: ${gradeColor}; color: ${gradeColor};">
+          ${info.tujuan}
+        </div>
+        <div class="pn-dest-en" style="color: ${gradeColor};">${info.tujuanEn || info.tujuan}</div>
       </div>
 
       <!-- Footer -->
       <div class="pn-footer">
         <span>${sessionDate} • ${collectorName}</span>
-        <span>Scan QR untuk verifikasi mutu</span>
+        <span>Scan QR to verify</span>
       </div>
     </div>
   `;
@@ -505,6 +572,10 @@ export async function printPineappleLabels(items, box, session, farmLocation, gr
           padding: 5px 10px;
           color: #fff;
         }
+        .pn-grade-left {
+          display: flex;
+          flex-direction: column;
+        }
         .pn-grade-letter {
           font-size: 13px;
           font-weight: 900;
@@ -514,15 +585,30 @@ export async function printPineappleLabels(items, box, session, farmLocation, gr
           font-size: 9px;
           font-weight: 600;
           opacity: 0.9;
+          margin-top: 1px;
+        }
+        .pn-grade-label-en {
+          font-size: 8px;
+          font-weight: 600;
+          opacity: 0.7;
+          font-style: italic;
+          text-align: right;
+          align-self: center;
         }
 
         /* ID Row */
         .pn-id-row {
           display: flex;
           align-items: center;
+          justify-content: space-between;
           gap: 6px;
           padding: 6px 10px 4px;
           border-bottom: 1px solid #edf2f7;
+        }
+        .pn-id-left {
+          display: flex;
+          align-items: center;
+          gap: 6px;
         }
         .pn-emoji { font-size: 16px; }
         .pn-id {
@@ -530,6 +616,15 @@ export async function printPineappleLabels(items, box, session, farmLocation, gr
           font-weight: 900;
           color: #1a202c;
           letter-spacing: 0.3px;
+        }
+        .pn-tujuan-mini {
+          font-size: 6px;
+          font-weight: 800;
+          border: 1px solid;
+          border-radius: 10px;
+          padding: 2px 6px;
+          letter-spacing: 0.3px;
+          white-space: nowrap;
         }
 
         /* Body: QR + Detail */
@@ -590,16 +685,26 @@ export async function printPineappleLabels(items, box, session, farmLocation, gr
           margin: 1px 0;
         }
 
-        /* Destination badge */
-        .pn-dest {
-          margin: 0 10px 6px;
+        /* Destination badge bilingual */
+        .pn-dest-group {
           text-align: center;
+          margin: 0 10px 4px;
+        }
+        .pn-dest {
           font-size: 9px;
           font-weight: 800;
           letter-spacing: 0.5px;
           border: 1.5px solid;
           border-radius: 20px;
           padding: 3px 8px;
+          display: inline-block;
+        }
+        .pn-dest-en {
+          font-size: 7px;
+          font-weight: 600;
+          font-style: italic;
+          margin-top: 2px;
+          opacity: 0.8;
         }
 
         /* Footer */
@@ -628,11 +733,11 @@ export async function printPineappleLabels(items, box, session, farmLocation, gr
 }
 
 // ───────────────────────────────────────────────────────────────────────────────
-// CETAK LABEL LANGSUNG DARI RESULT SCREEN (1 NANAS, BELUM MASUK BOX)
+// CETAK LABEL LANGSUNG DARI RESULT SCREEN (1 NANAS, BELUM MASUK BOX) — BILINGUAL
 // ───────────────────────────────────────────────────────────────────────────────
 
 /**
- * Cetak label QR untuk 1 nanas langsung dari halaman hasil analisis AI.
+ * Cetak label QR untuk 1 nanas langsung dari halaman hasil analisis AI — BILINGUAL (ID/EN).
  * Dipanggil sebelum item disimpan ke box, sehingga boxId bersifat opsional.
  *
  * @param {Object} item         - Data nanas: { id, grade, weight, confidence, diameter, height, qrData }
@@ -651,16 +756,16 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
   const printTime       = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   const estimatedValue  = Math.round((info.price ?? 0) * (parseFloat(item.weight) || 0));
 
-  // Payload QR — identik dengan yang ada di app
+  // Payload QR — dengan English keys
   const qrPayload = item.qrData ?? JSON.stringify({
-    id:        item.id,
-    grade:     item.grade,
-    weight:    item.weight,
-    boxId:     boxId,
-    kebun:     farmLocation.kebun,
-    tujuan:    info.tujuan,
-    collector: collectorName,
-    ts:        Date.now(),
+    id:          item.id,
+    grade:       item.grade,
+    weight:      item.weight,
+    boxId:       boxId,
+    farm:        farmLocation.kebunEn || farmLocation.kebun,
+    destination: info.tujuanEn || info.tujuan,
+    collector:   collectorName,
+    ts:          Date.now(),
   });
 
   // Primary: Google Chart API (online). Fallback: api.qrserver.com
@@ -736,6 +841,13 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           font-weight: 600;
           letter-spacing: 0.3px;
         }
+        .brand-tagline-en {
+          font-size: 6px;
+          color: rgba(255,255,255,0.55);
+          font-weight: 500;
+          font-style: italic;
+          letter-spacing: 0.2px;
+        }
         .ai-badge {
           background: rgba(255,255,255,0.2);
           border: 1px solid rgba(255,255,255,0.4);
@@ -764,6 +876,13 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           text-transform: uppercase;
           margin-bottom: 1px;
         }
+        .grade-label-small-en {
+          font-size: 7px;
+          font-weight: 500;
+          color: rgba(255,255,255,0.5);
+          font-style: italic;
+          margin-bottom: 2px;
+        }
         .grade-letter {
           font-size: 36px;
           font-weight: 900;
@@ -776,6 +895,13 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           font-weight: 700;
           color: rgba(255,255,255,0.9);
           margin-top: 2px;
+        }
+        .grade-name-en {
+          font-size: 9px;
+          font-weight: 500;
+          color: rgba(255,255,255,0.6);
+          font-style: italic;
+          margin-top: 1px;
         }
         .confidence-ring {
           width: 56px;
@@ -840,6 +966,16 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           padding: 2px 7px;
           letter-spacing: 0.3px;
           white-space: nowrap;
+          text-align: center;
+        }
+        .tujuan-pill-en {
+          font-size: 6px;
+          font-weight: 600;
+          color: ${gradeColor};
+          font-style: italic;
+          margin-top: 2px;
+          text-align: center;
+          opacity: 0.8;
         }
 
         /* ── Body: QR kiri + info kanan ─────────────────────── */
@@ -959,6 +1095,8 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           color: #a0aec0;
           letter-spacing: 0.8px;
           text-transform: uppercase;
+          text-align: center;
+          line-height: 1.4;
         }
 
         /* ── Nilai Ekonomi bar ────────────────────────────── */
@@ -979,6 +1117,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           color: ${gradeColor};
           letter-spacing: 0.5px;
           text-transform: uppercase;
+          line-height: 1.4;
         }
         .economy-val {
           font-size: 15px;
@@ -991,6 +1130,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           font-size: 7px;
           color: #718096;
           font-weight: 600;
+          line-height: 1.4;
         }
         .economy-per-kg-val {
           font-size: 11px;
@@ -1012,6 +1152,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           color: #718096;
           font-weight: 600;
           flex: 1;
+          line-height: 1.4;
         }
         .location-coord {
           font-size: 7px;
@@ -1043,6 +1184,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           color: #4a5568;
           font-weight: 600;
           letter-spacing: 0.3px;
+          line-height: 1.4;
         }
         .footer-version {
           font-size: 6px;
@@ -1072,6 +1214,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
               <div>
                 <div class="brand-name">SiGanas</div>
                 <div class="brand-tagline">Sistem Grading Nanas Subang</div>
+                <div class="brand-tagline-en">Pineapple Grading System</div>
               </div>
             </div>
             <span class="ai-badge">YOLOv11 AI</span>
@@ -1081,8 +1224,10 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           <div class="header-grade-row">
             <div class="grade-block">
               <div class="grade-label-small">Hasil Grading</div>
+              <div class="grade-label-small-en">Grading Result</div>
               <div class="grade-letter">Grade ${item.grade}</div>
               <div class="grade-name">${info.label.replace(`Grade ${item.grade} - `, '')}</div>
+              <div class="grade-name-en">${(info.labelEn || info.label).replace(`Grade ${item.grade} - `, '')}</div>
             </div>
             <div class="confidence-ring">
               <span class="confidence-val">${item.confidence ?? 0}%</span>
@@ -1096,11 +1241,14 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
           <div class="id-left">
             <span class="id-icon">🍍</span>
             <div>
-              <span class="id-label">ID Nanas</span>
+              <span class="id-label">ID Nanas / Pineapple ID</span>
               <span class="id-value">${item.id}</span>
             </div>
           </div>
-          <span class="tujuan-pill">${info.tujuan}</span>
+          <div>
+            <div class="tujuan-pill">${info.tujuan}</div>
+            <div class="tujuan-pill-en">${info.tujuanEn || info.tujuan}</div>
+          </div>
         </div>
 
         <!-- ══ BODY: QR + INFO ════════════════════════════════ -->
@@ -1124,7 +1272,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
             <div class="info-row">
               <div class="info-icon-wrap" style="background:#FFF3CD;">⚖️</div>
               <div class="info-text">
-                <div class="info-lbl">Berat Estimasi</div>
+                <div class="info-lbl">Berat Estimasi / Est. Weight</div>
                 <div class="info-val">${parseFloat(item.weight || 0).toFixed(2)} kg</div>
               </div>
             </div>
@@ -1138,7 +1286,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
             <div class="info-row">
               <div class="info-icon-wrap" style="background:#E8F5E9;">📐</div>
               <div class="info-text">
-                <div class="info-lbl">Tinggi</div>
+                <div class="info-lbl">Tinggi / Height</div>
                 <div class="info-val">${item.height ?? '-'} cm</div>
               </div>
             </div>
@@ -1146,7 +1294,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
             <div class="info-row">
               <div class="info-icon-wrap" style="background:#F3E5F5;">📦</div>
               <div class="info-text">
-                <div class="info-lbl">Masuk Box</div>
+                <div class="info-lbl">Masuk Box / Box ID</div>
                 <div class="info-val-sm">${boxId}</div>
               </div>
             </div>` : ''}
@@ -1156,16 +1304,16 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
         <!-- ══ NILAI EKONOMI ══════════════════════════════════ -->
         <div class="section-divider">
           <div class="divider-line"></div>
-          <span class="divider-text">Estimasi Nilai</span>
+          <span class="divider-text">Estimasi Nilai<br/>Estimated Value</span>
           <div class="divider-line"></div>
         </div>
         <div class="economy-bar">
           <div class="economy-left">
-            <div class="economy-label">Est. Nilai Nanas</div>
+            <div class="economy-label">Est. Nilai Nanas<br/>Est. Pineapple Value</div>
             <div class="economy-val">Rp ${estimatedValue.toLocaleString('id-ID')}</div>
           </div>
           <div class="economy-right">
-            <div class="economy-per-kg">Harga / kg</div>
+            <div class="economy-per-kg">Harga / kg<br/>Price / kg</div>
             <div class="economy-per-kg-val">Rp ${(info.price ?? 0).toLocaleString('id-ID')}</div>
           </div>
         </div>
@@ -1173,7 +1321,10 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
         <!-- ══ LOKASI ══════════════════════════════════════════ -->
         <div class="location-row">
           <span class="location-icon">📍</span>
-          <span class="location-text">${farmLocation.kebun} · ${farmLocation.kecamatan}, ${farmLocation.kabupaten}</span>
+          <span class="location-text">
+            ${farmLocation.kebun} · ${farmLocation.kecamatan}, ${farmLocation.kabupaten}<br/>
+            <em style="color:#a0aec0;font-size:7px;">${farmLocation.kebunEn || farmLocation.kebun} · ${farmLocation.provinsiEn || farmLocation.provinsi}</em>
+          </span>
           <span class="location-coord">${farmLocation.ketinggian}</span>
         </div>
 
@@ -1184,7 +1335,7 @@ export async function printSinglePineapple(item, session, farmLocation, gradeInf
             <div class="footer-date">${sessionDate} · ${printTime} WIB</div>
           </div>
           <div class="footer-right">
-            <div class="footer-system">${farmLocation.kelompokTani}</div>
+            <div class="footer-system">${farmLocation.kelompokTani}<br/><em style="font-size:6px;color:#4a5568;">${farmLocation.kelompokTaniEn || ''}</em></div>
             <div class="footer-version">SiGanas v1 — Prototype</div>
           </div>
         </div>
