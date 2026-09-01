@@ -256,69 +256,48 @@ export async function printAllBoxLabels(boxes, session, gradeInfo, farmLocation)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export async function printPineappleLabel(item, box, session, gradeInfo, farmLocation) {
-  const info      = gradeInfo[item.grade] ?? gradeInfo['A'];
-  const tgl       = session?.sessionDate || new Date().toLocaleDateString('id-ID');
-  const pengepul  = session?.collectorName || 'Petugas';
+  const info     = gradeInfo[item.grade] ?? gradeInfo['A'];
+  const tgl      = session?.sessionDate || new Date().toLocaleDateString('id-ID');
+  const pengepul = session?.collectorName || 'Petugas';
 
-  // QR content dengan English keys
+  // QR content ringkas
   const qr = makeQrContent({
     ID: item.id,
     Grade: item.grade,
     Weight: item.weight,
     Box: box.id,
-    Farm: farmLocation.kebunEn || farmLocation.kebun,
     Destination: info.tujuanEn || info.tujuan,
   });
 
   await BluetoothEscposPrinter.printerInit();
 
-  // ── Header ──
-  await printCenter(LINE_DOUBLE + '\n', {});
-  await feed(1);
+  // ── Header ringkas ──
+  await printCenter(LINE_SINGLE + '\n', {});
   await bold(true);
-  await printCenter('LABEL NANAS\n', { widthtimes: 1, heigthtimes: 1 });
+  await printCenter('SiGanas\n', { widthtimes: 1, heigthtimes: 1 });
   await bold(false);
-  await printCenter('PINEAPPLE LABEL\n', { fonttype: 1 });
-  await feed(1);
-  await printCenter('SiGanas - Grading Nanas Subang\n', {});
-  await printCenter('Pineapple Grading System\n', { fonttype: 1 });
   await printCenter(tgl + '  |  ' + pengepul + '\n', {});
-  await printCenter(LINE_DOUBLE + '\n', {});
+  await printCenter(LINE_SINGLE + '\n', {});
 
   // ── ID + Grade ──
   await feed(1);
   await bold(true);
   await printCenter(item.id + '\n', { widthtimes: 2, heigthtimes: 2 });
-  await feed(1);
   await printCenter('GRADE ' + item.grade + '\n', { widthtimes: 1, heigthtimes: 1 });
-  await printCenter(info.label + '\n', {});
   await bold(false);
-  await printCenter((info.labelEn || info.label) + '\n', { fonttype: 1 });
-  await feed(1);
   await printCenter(info.tujuan + '\n', {});
-  await printCenter((info.tujuanEn || info.tujuan) + '\n', { fonttype: 1 });
   await printCenter(LINE_SINGLE + '\n', {});
 
   // ── QR Code ──
-  await feed(1);
   await printQR(qr);
   await feed(1);
-  await printCenter('Scan QR untuk verifikasi mutu\n', {});
-  await printCenter('Scan QR to verify quality\n', { fonttype: 1 });
-  await printCenter(LINE_SINGLE + '\n', {});
 
-  // ── Detail ──
-  await printSectionTitle('DETAIL NANAS', 'PINEAPPLE DETAILS');
+  // ── Detail singkat ──
+  await BluetoothEscposPrinter.printerAlign(LEFT);
+  await cols([20, 28], [0, 0], ['Berat:', parseFloat(item.weight || 0).toFixed(1) + ' kg'], {});
+  await cols([20, 28], [0, 0], ['Box:', box.id], {});
+  await printLeft(LINE_SINGLE + '\n', {});
 
-  await printBilingualRow('Berat', 'Weight', parseFloat(item.weight || 0).toFixed(1) + ' kg');
-  await printBilingualRow('Masuk Box', 'Box ID', box.id);
-  await printBilingualRow('Kebun', 'Farm', farmLocation.kebun.substring(0, 22));
-  await printLeft(LINE_DOUBLE + '\n', {});
-
-  // ── Footer ──
-  await feed(1);
-  await printCenter('Terima kasih - SiGanas v1\n', {});
-  await printCenter('Thank you - SiGanas v1\n', { fonttype: 1 });
   await feed(2);
   await cut();
 }
@@ -337,127 +316,61 @@ export async function printAllPineappleLabelsInBox(box, session, gradeInfo, farm
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export async function printSinglePineappleEscPos(item, session, gradeInfo, farmLocation, boxId = null) {
-  const info      = gradeInfo[item.grade] ?? gradeInfo['A'];
-  const tgl       = session?.sessionDate || new Date().toLocaleDateString('id-ID');
-  const jam       = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const pengepul  = session?.collectorName || 'Petugas';
-  const berat     = parseFloat(item.weight || 0).toFixed(2);
-  const nilaiRp   = Math.round((info.price ?? 0) * parseFloat(item.weight || 0));
+  const info     = gradeInfo[item.grade] ?? gradeInfo['A'];
+  const tgl      = session?.sessionDate || new Date().toLocaleDateString('id-ID');
+  const jam      = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const pengepul = session?.collectorName || 'Petugas';
+  const berat    = parseFloat(item.weight || 0).toFixed(1);
+  const nilaiRp  = Math.round((info.price ?? 0) * parseFloat(item.weight || 0));
 
-  // QR content dengan English keys
+  // QR content ringkas
   const qr = makeQrContent({
     ID: item.id,
     Grade: item.grade,
     Weight: item.weight,
     Box: boxId || '-',
-    Farm: farmLocation.kebunEn || farmLocation.kebun,
     Destination: info.tujuanEn || info.tujuan,
-    Collector: pengepul,
   });
 
   await BluetoothEscposPrinter.printerInit();
 
-  // ╔═══════════════════════════════════════════════╗
-  // ║              HEADER SIGANAS                    ║
-  // ╚═══════════════════════════════════════════════╝
-  await printCenter(LINE_STAR + '\n', {});
-  await feed(1);
+  // ── Header ──
+  await printCenter(LINE_SINGLE + '\n', {});
   await bold(true);
-  await printCenter('SiGanas\n', { widthtimes: 2, heigthtimes: 2 });
+  await printCenter('SiGanas\n', { widthtimes: 1, heigthtimes: 1 });
   await bold(false);
-  await printCenter('Sistem Grading Nanas Subang\n', {});
-  await printCenter('Pineapple Grading System\n', { fonttype: 1 });
-  await feed(1);
   await printCenter(tgl + '  ' + jam + ' WIB\n', {});
-  await printCenter(LINE_STAR + '\n', {});
-  await feed(1);
+  await printCenter(LINE_SINGLE + '\n', {});
 
-  // ╔═══════════════════════════════════════════════╗
-  // ║        GRADE + KUALITAS (bagian utama)          ║
-  // ╚═══════════════════════════════════════════════╝
+  // ── Grade besar ──
+  await feed(1);
   await bold(true);
   await printCenter('GRADE ' + item.grade + '\n', { widthtimes: 2, heigthtimes: 2 });
-  await feed(1);
-  await printCenter(info.label + '\n', { widthtimes: 1, heigthtimes: 1 });
   await bold(false);
-  await printCenter((info.labelEn || info.label) + '\n', { fonttype: 1 });
-  await feed(1);
-  await printCenter('Tujuan / Destination:\n', {});
-  await bold(true);
   await printCenter(info.tujuan + '\n', {});
-  await bold(false);
-  await printCenter((info.tujuanEn || info.tujuan) + '\n', { fonttype: 1 });
-  await printCenter(LINE_DOUBLE + '\n', {});
+  await printCenter(LINE_SINGLE + '\n', {});
 
-  // ╔═══════════════════════════════════════════════╗
-  // ║              ID NANAS + AI                      ║
-  // ╚═══════════════════════════════════════════════╝
-  await feed(1);
+  // ── ID Nanas ──
   await bold(true);
   await printCenter(item.id + '\n', { widthtimes: 1, heigthtimes: 1 });
   await bold(false);
-  await printCenter('Keyakinan AI / AI Confidence: ' + (item.confidence ?? 0) + '%\n', {});
-  await printCenter(LINE_SINGLE + '\n', {});
+  await printCenter('Keyakinan AI: ' + (item.confidence ?? 0) + '%\n', {});
 
-  // ╔═══════════════════════════════════════════════╗
-  // ║                QR CODE                          ║
-  // ╚═══════════════════════════════════════════════╝
-  await feed(1);
+  // ── QR Code ──
   await printQR(qr);
   await feed(1);
-  await printCenter('Scan QR untuk verifikasi\n', {});
-  await printCenter('Scan QR to verify\n', { fonttype: 1 });
-  await printCenter(LINE_SINGLE + '\n', {});
 
-  // ╔═══════════════════════════════════════════════╗
-  // ║            PARAMETER FISIK                      ║
-  // ╚═══════════════════════════════════════════════╝
-  await printSectionTitle('PARAMETER FISIK', 'PHYSICAL PARAMETERS');
-
-  await printBilingualRow('Berat Estimasi', 'Est. Weight', berat + ' kg');
-  if (item.diameter) {
-    await printBilingualRow('Diameter', 'Diameter', item.diameter + ' cm');
-  }
-  if (item.height) {
-    await printBilingualRow('Tinggi', 'Height', item.height + ' cm');
-  }
+  // ── Detail singkat ──
+  await BluetoothEscposPrinter.printerAlign(LEFT);
+  await cols([20, 28], [0, 0], ['Berat:', berat + ' kg'], {});
+  await cols([20, 28], [0, 0], ['Harga/kg:', 'Rp ' + (info.price ?? 0).toLocaleString('id-ID')], {});
+  await cols([20, 28], [0, 0], ['Est. Nilai:', 'Rp ' + nilaiRp.toLocaleString('id-ID')], {});
   if (boxId) {
-    await printBilingualRow('Masuk Box', 'Box ID', boxId);
+    await cols([20, 28], [0, 0], ['Box:', boxId], {});
   }
+  await cols([20, 28], [0, 0], ['Pengepul:', pengepul], {});
   await printLeft(LINE_SINGLE + '\n', {});
 
-  // ╔═══════════════════════════════════════════════╗
-  // ║            ESTIMASI NILAI                       ║
-  // ╚═══════════════════════════════════════════════╝
-  await printSectionTitle('ESTIMASI NILAI', 'ESTIMATED VALUE');
-
-  await printBilingualRow('Harga/kg', 'Price/kg', 'Rp ' + (info.price ?? 0).toLocaleString('id-ID'));
-  await printBilingualRow('Total Estimasi', 'Est. Total', 'Rp ' + nilaiRp.toLocaleString('id-ID'));
-  await printLeft(LINE_DOUBLE + '\n', {});
-
-  // ╔═══════════════════════════════════════════════╗
-  // ║         INFORMASI KEBUN & PETUGAS               ║
-  // ╚═══════════════════════════════════════════════╝
-  await printSectionTitle('INFORMASI KEBUN', 'FARM INFORMATION');
-
-  await printInfoRow('Kebun', 'Farm', farmLocation.kebun.substring(0, 32));
-  await printInfoRow('Lokasi', 'Location', farmLocation.kecamatan + ', ' + farmLocation.kabupaten);
-  await printInfoRow('Petugas', 'Officer', pengepul);
-  await printLeft(LINE_DOUBLE + '\n', {});
-
-  // ╔═══════════════════════════════════════════════╗
-  // ║                 FOOTER                          ║
-  // ╚═══════════════════════════════════════════════╝
-  await feed(1);
-  await bold(true);
-  await printCenter(farmLocation.kelompokTani + '\n', {});
-  await bold(false);
-  await printCenter((farmLocation.kelompokTaniEn || '') + '\n', { fonttype: 1 });
-  await feed(1);
-  await printCenter('Terima kasih - SiGanas v1\n', {});
-  await printCenter('Thank you - SiGanas v1\n', { fonttype: 1 });
-  await printCenter(LINE_STAR + '\n', {});
-
-  await feed(3);
+  await feed(2);
   await cut();
 }

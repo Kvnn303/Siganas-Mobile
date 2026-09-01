@@ -28,7 +28,7 @@ export const GRADE_INFO = {
   },
   B: {
     color: COLORS.gradeB,
-    price: 3000,
+    price: 10000,
     label: "Grade B - Standar",
     labelEn: "Grade B - Standard",
     desc: "Ukuran sedang, sedikit variasi warna. Layak pasar modern.",
